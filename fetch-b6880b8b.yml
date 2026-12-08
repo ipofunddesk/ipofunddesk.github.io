@@ -1,0 +1,27 @@
+name: Fetch IPO data
+on:
+  schedule:
+    # Every 5 min during IPO bidding hours, 09:30-17:30 IST (04:00-11:59 UTC), Mon-Fri
+    - cron: '*/5 4-11 * * 1-5'
+    # Hourly outside bidding hours to catch GMP/date changes
+    - cron: '7 0-3,12-23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch data
+        run: python fetch_ipos.py
+      - name: Commit if changed
+        run: |
+          git config user.name "ipo-fund-desk-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/ipos.json
+          git diff --cached --quiet || git commit -m "data update $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
